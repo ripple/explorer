@@ -969,7 +969,7 @@
   "credentials": "Credentials",
   "registered": "Registered",
   "included": "Included",
-  "maintenance_banner.notice": "Scheduled maintenance: {{window}} (~{{duration}} min downtime).",
+  "maintenance_banner.notice": "Scheduled maintenance: {{window}}. This site and its underlying services might be unavailable during this period.",
   "maintenance_banner.countdown_prefix": "Starts in",
   "sponsor": "Sponsor",
   "sponsee": "Sponsee",
