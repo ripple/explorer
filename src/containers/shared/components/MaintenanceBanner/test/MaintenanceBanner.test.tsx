@@ -33,12 +33,29 @@ describe('MaintenanceBanner', () => {
 
     expect(screen.getByRole('status')).toBeDefined()
     expect(screen.getByText(/Scheduled maintenance:/)).toBeDefined()
-    // The window label includes the formatted date/time range.
-    expect(screen.getByText(/10:00.+10:30 UTC/)).toBeDefined()
-    expect(screen.getByText(/~30 min downtime/)).toBeDefined()
+    // A same-day window shows the date once.
+    expect(
+      screen.getByText(/Tue, Jan 1, 2030, 10:00 – 10:30 UTC/),
+    ).toBeDefined()
+    expect(
+      screen.getByText(
+        /This site and its underlying services might be unavailable during this period\./,
+      ),
+    ).toBeDefined()
     // 10 minutes until start
     expect(screen.getByText(/00h 10m 00s/)).toBeDefined()
     expect(screen.getByText(/Starts in/)).toBeDefined()
+  })
+
+  it('shows both dates when the window crosses midnight UTC', () => {
+    jest.setSystemTime(new Date('2030-01-01T21:00:00Z'))
+    renderBanner({ start: '2030-01-01T22:00:00Z', end: '2030-01-02T03:00:00Z' })
+
+    expect(
+      screen.getByText(
+        /Tue, Jan 1, 2030, 22:00 UTC – Wed, Jan 2, 2030, 03:00 UTC/,
+      ),
+    ).toBeDefined()
   })
 
   it('updates the countdown every second', async () => {
