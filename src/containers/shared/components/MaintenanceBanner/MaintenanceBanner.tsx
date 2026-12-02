@@ -5,8 +5,8 @@ import './styles.scss'
 // To schedule a maintenance window, set these to ISO 8601 UTC timestamps.
 // Set both to null to disable the banner. The banner automatically hides
 // once `now` passes MAINTENANCE_END.
-const MAINTENANCE_START: string | null = '2026-10-08T17:30:00Z'
-const MAINTENANCE_END: string | null = '2026-10-08T20:00:00Z'
+const MAINTENANCE_START: string | null = '2026-12-03T22:00:00Z'
+const MAINTENANCE_END: string | null = '2026-12-04T03:00:00Z'
 
 interface TimeParts {
   days: number
@@ -34,24 +34,19 @@ const formatCountdown = ({ days, hours, minutes, seconds }: TimeParts) => {
   return `${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`
 }
 
-const formatWindow = (startMs: number, endMs: number, locale: string) => {
-  const dateFmt = new Intl.DateTimeFormat(locale, {
+// formatRange shows the end date only when the window crosses midnight UTC.
+const formatWindow = (startMs: number, endMs: number, locale: string) =>
+  new Intl.DateTimeFormat(locale, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-    timeZone: 'UTC',
-  })
-  const timeFmt = new Intl.DateTimeFormat(locale, {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
     timeZone: 'UTC',
-  })
-  const start = new Date(startMs)
-  const end = new Date(endMs)
-  return `${dateFmt.format(start)}, ${timeFmt.format(start)}–${timeFmt.format(end)} UTC`
-}
+    timeZoneName: 'short',
+  }).formatRange(new Date(startMs), new Date(endMs))
 
 interface MaintenanceBannerProps {
   // Override defaults for testing. Production code should not pass these.
@@ -83,7 +78,6 @@ export const MaintenanceBanner = ({
     return null
   }
 
-  const durationMin = Math.round((endMs - startMs) / 60_000)
   const windowLabel = formatWindow(startMs, endMs, i18n.language)
   const beforeStart = now < startMs
 
@@ -94,10 +88,7 @@ export const MaintenanceBanner = ({
           🛠️
         </span>
         <div className="maintenance-banner__text">
-          {t('maintenance_banner.notice', {
-            window: windowLabel,
-            duration: durationMin,
-          })}
+          {t('maintenance_banner.notice', { window: windowLabel })}
           {beforeStart && (
             <>
               {' '}
