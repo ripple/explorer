@@ -197,4 +197,28 @@ describe('UpgradeStatus renders', () => {
       expect(container.querySelectorAll('.barchart').length).toEqual(1)
     })
   })
+
+  it('polls on the normal interval after a successful fetch', async () => {
+    moxios.stubRequest(`${process.env.VITE_DATA_URL}/validators/main`, {
+      status: 200,
+      response: { validators: undefinedValidatorsData },
+    })
+    moxios.stubRequest(`${process.env.VITE_DATA_URL}/topology/nodes/main`, {
+      status: 200,
+      response: { nodes: nodesData },
+    })
+
+    renderUpgradeStatus()
+    await new Promise((resolve) => {
+      setTimeout(resolve, 1500)
+    })
+
+    const requestedUrls = Array.from(
+      { length: moxios.requests.count() },
+      (_, i) => moxios.requests.at(i).url,
+    )
+    expect(
+      requestedUrls.filter((url) => url.endsWith('/validators/main')).length,
+    ).toEqual(1)
+  })
 })
