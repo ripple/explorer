@@ -150,20 +150,11 @@ export const UpgradeStatus = () => {
   const [nodeAggregation, setNodeAggregation] = useState<NodeAggregation>({})
   const network = useContext(NetworkContext)
 
-  useQuery(
-    ['fetchUpgradeStatusData'],
-    () => {
-      fetchData()
-    },
-    {
-      refetchInterval: (returnedData, _) =>
-        returnedData == null
-          ? FETCH_INTERVAL_ERROR_MILLIS
-          : FETCH_INTERVAL_MILLIS,
-      refetchOnMount: true,
-      enabled: process.env.VITE_ENVIRONMENT !== 'custom' || !!network,
-    },
-  )
+  useQuery(['fetchUpgradeStatusData'], () => fetchData(), {
+    refetchInterval: FETCH_INTERVAL_MILLIS,
+    refetchOnMount: true,
+    enabled: process.env.VITE_ENVIRONMENT !== 'custom' || !!network,
+  })
 
   const { data: stableVersion } = useQuery(
     ['stableVersion'],
@@ -179,7 +170,10 @@ export const UpgradeStatus = () => {
     },
   )
 
-  const fetchData = () => {
+  // Both requests catch their own errors, so the result is never null.
+  const fetchData = () => Promise.all([fetchValidators(), fetchNodes()])
+
+  const fetchValidators = () =>
     axios
       .get(`${process.env.VITE_DATA_URL}/validators/${network}`)
       .then((resp) => resp.data.validators)
@@ -193,6 +187,7 @@ export const UpgradeStatus = () => {
       })
       .catch((e) => Log.error(e))
 
+  const fetchNodes = () =>
     axios
       .get(`${process.env.VITE_DATA_URL}/topology/nodes/${network}`)
       .then((resp) => resp.data.nodes)
@@ -224,7 +219,6 @@ export const UpgradeStatus = () => {
         return nodes
       })
       .catch((e) => Log.error(e))
-  }
 
   const fetchStableVersion = () => {
     const url = 'https://api.github.com/repos/XRPLF/rippled/releases'
