@@ -7,7 +7,6 @@ export enum TransactionCategory {
   ACCOUNT = 'ACCOUNT',
   PAYMENT = 'PAYMENT',
   NFT = 'NFT',
-  XCHAIN = 'XCHAIN',
   MPT = 'MPT',
   BATCH = 'BATCH',
   PSEUDO = 'PSEUDO',

@@ -2,7 +2,6 @@ import type { XrplClient } from 'xrpl-client'
 
 import type { ExplorerXrplClient } from '../../containers/shared/SocketContext'
 import { CTID_REGEX, HASH256_REGEX } from '../../containers/shared/utils'
-import { formatAmount } from './txSummary/formatAmount'
 import { Error, XRP_BASE, convertRippleDate } from './utils'
 import logger from './logger'
 
@@ -368,53 +367,6 @@ const getAccountPaychannels = async (
         total_available: remaining / XRP_BASE,
       }
     : undefined
-}
-
-// get account escrows
-const getAccountBridges = async (
-  rippledSocket: ExplorerXrplClient,
-  account: string,
-  ledgerIndex: string | number = 'validated',
-): Promise<any> => {
-  const resp = await query(rippledSocket, {
-    command: 'account_objects',
-    account,
-    ledger_index: ledgerIndex,
-    type: 'bridge',
-    limit: 400,
-  })
-  if (resp.error === 'actNotFound') {
-    throw new Error('account not found', 404)
-  }
-  if (resp.error === 'invalidParams') {
-    // thrown when XChainBridge amendment is not activated
-    // TODO: remove this when XLS-38d is live in mainnet
-    return undefined
-  }
-
-  if (resp.error_message) {
-    throw new Error(resp.error_message, 500)
-  }
-
-  if (!resp.account_objects.length) {
-    return undefined
-  }
-
-  if (resp.account_objects.length >= 1) {
-    return resp.account_objects.map((bridge: any) => ({
-      lockingChainDoor: bridge.XChainBridge.LockingChainDoor,
-      lockingChainIssue: bridge.XChainBridge.LockingChainIssue,
-      issuingChainDoor: bridge.XChainBridge.IssuingChainDoor,
-      issuingChainIssue: bridge.XChainBridge.LockingChainIssue,
-      minAccountCreateAmount: formatAmount(bridge.MinAccountCreateAmount),
-      signatureReward: formatAmount(bridge.SignatureReward),
-      xchainAccountClaimCount: bridge.XChainAccountClaimCount,
-      xchainAccountCreateCount: bridge.XChainAccountCreateCount,
-      xchainClaimId: bridge.XChainClaimID,
-    }))
-  }
-
-  return undefined
 }
 
 // `limit` on account_objects bounds how many objects rippled examines per
@@ -1050,7 +1002,6 @@ export {
   getAccountInfo,
   getAccountEscrows,
   getAccountPaychannels,
-  getAccountBridges,
   getAccountSponsorship,
   getAccountNFTs,
   getAccountObjects,
