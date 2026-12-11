@@ -158,9 +158,6 @@ export const TX_FLAGS: Record<string, Record<number, string>> = {
   VaultCreate: {
     1: 'vaultStrategyFirstComeFirstServe',
   },
-  XChainModifyBridge: {
-    0x00010000: 'tfClearAccountCreateAmount',
-  },
 }
 
 // Dynamic MPT (XLS-94) ImmutableFlags fields. These are separate UInt32 fields
