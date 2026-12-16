@@ -58,7 +58,8 @@ export const Amendment = () => {
   )
 
   const { data: validators, isLoading: isValidatorsLoading } = useQuery(
-    ['fetchValidatorsData'],
+    // Must not share a key with VHSValidatorsProvider: the data shape differs.
+    ['fetchAmendmentValidators', network],
     () => fetchValidatorsData(),
     {
       refetchInterval: (returnedData, _) =>
