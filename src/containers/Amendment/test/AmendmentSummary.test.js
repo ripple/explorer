@@ -9,6 +9,10 @@ import { AMENDMENT_ROUTE } from '../../App/routes'
 import votingAmendment from './mockVotingAmendment.json'
 import validators from './mockValidatorsList.json'
 import { NOT_FOUND } from '../../shared/utils'
+import {
+  VHSValidatorsProvider,
+  useVHSValidators,
+} from '../../shared/components/VHSValidators'
 
 jest.mock('usehooks-ts', () => ({
   useWindowSize: () => ({
@@ -167,5 +171,51 @@ describe('Amendments Page container', () => {
     await waitFor(() => {
       expect(container.querySelector('.no-match')).toBeInTheDocument()
     })
+  })
+
+  it('does not share its validators cache with VHSValidatorsProvider', async () => {
+    moxios.stubRequest(
+      `${process.env.VITE_DATA_URL}/amendment/vote/main/${MOCK_IDENTIFIER}`,
+      { status: 200, response: votingAmendment },
+    )
+    moxios.stubRequest(`${process.env.VITE_DATA_URL}/validators/main`, {
+      status: 200,
+      response: validators,
+    })
+
+    const seen = []
+    const Consumer = () => {
+      const { validators: vhsValidators } = useVHSValidators()
+      seen.push(vhsValidators)
+      return null
+    }
+
+    const { container } = render(
+      <NetworkContext.Provider value="main">
+        <QuickHarness
+          i18n={i18n}
+          initialEntries={[`/amendment/${MOCK_IDENTIFIER}`]}
+        >
+          <Route
+            path={AMENDMENT_ROUTE.path}
+            element={
+              <VHSValidatorsProvider>
+                <Consumer />
+                <Amendment />
+              </VHSValidatorsProvider>
+            }
+          />
+        </QuickHarness>
+      </NetworkContext.Provider>,
+    )
+    await waitFor(() => {
+      expect(container.querySelector('.votes')).toBeInTheDocument()
+      expect(seen.at(-1)).toBeDefined()
+    })
+
+    seen.forEach((value) => {
+      expect(Array.isArray(value)).toBe(false)
+    })
+    expect(Object.keys(seen.at(-1)).length).toBe(validators.validators.length)
   })
 })
