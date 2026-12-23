@@ -56,4 +56,21 @@ describe('Batch: TableDetail', () => {
       )
     })
   })
+  it('does not list an inner tx applied by another Batch', async () => {
+    mockedGetTransaction.mockImplementation((_, txId) =>
+      Promise.resolve({
+        ...InnerTransaction,
+        meta: {
+          ...InnerTransaction.meta,
+          // only the second inner tx was applied by the Batch being shown
+          ParentBatchID: txId.startsWith('FD62') ? Batch.hash : 'ANOTHER_BATCH',
+        },
+      }),
+    )
+    const { container } = renderComponent(Batch)
+    await waitFor(() => {
+      expect(container).toHaveTextContent('FD62E8028755E60A')
+    })
+    expect(container.querySelectorAll('a.hash')).toHaveLength(1)
+  })
 })

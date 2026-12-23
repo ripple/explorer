@@ -43,7 +43,11 @@ export interface TransactionSimpleProps<I = any> {
   }
 }
 export type TransactionSimpleComponent = FC<TransactionSimpleProps>
-export type TransactionParser<T = any, I = any> = (tx: T, meta: any) => I
+export type TransactionParser<T = any, I = any> = (
+  tx: T,
+  meta: any,
+  hash?: string,
+) => I
 
 export interface TransactionMapping {
   Description?: TransactionDescriptionComponent

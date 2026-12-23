@@ -132,4 +132,51 @@ describe('Batch: Simple', () => {
 
     expectSimpleRowText(innerTx1, 'tx-status', 'Failed (tecUNFUNDED_PAYMENT)')
   })
+  it('does not show an inner tx applied by another Batch as validated', async () => {
+    mockedGetTransaction.mockResolvedValue({
+      ...InnerTransactionSuccessful,
+      meta: {
+        ...InnerTransactionSuccessful.meta,
+        ParentBatchID: 'ANOTHER_BATCH',
+      },
+    })
+
+    const { container } = renderComponent(Batch, client)
+
+    await waitFor(() => {
+      expect(container.querySelectorAll('.group')).toHaveLength(3)
+    })
+
+    expect(container).not.toHaveTextContent('Successful')
+    expect(container).toHaveTextContent('Not Validated')
+    expect(container.querySelectorAll('a.hash')).toHaveLength(0)
+  })
+
+  it('keeps the status of two Batches with identical inner txs apart', async () => {
+    mockedGetTransaction.mockResolvedValue(InnerTransactionSuccessful)
+    const applied = summarizeTransaction(Batch, true)
+    const other = summarizeTransaction(
+      { ...Batch, hash: 'ANOTHER_BATCH' },
+      true,
+    )
+
+    const { getByTestId } = render(
+      <QuickHarness i18n={i18n}>
+        <SocketContext.Provider value={client as any}>
+          <div data-testid="applied">
+            <Simple data={applied.details!} />
+          </div>
+          <div data-testid="other">
+            <Simple data={other.details!} />
+          </div>
+        </SocketContext.Provider>
+      </QuickHarness>,
+    )
+
+    await waitFor(() => {
+      expect(getByTestId('applied')).toHaveTextContent('Successful')
+      expect(getByTestId('other')).toHaveTextContent('Not Validated')
+    })
+    expect(getByTestId('other')).not.toHaveTextContent('Successful')
+  })
 })

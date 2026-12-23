@@ -4,11 +4,24 @@ import { bytesToHex, hexToBytes } from '@xrplf/isomorphic/dist/utils'
 import { sha512 } from '@xrplf/isomorphic/sha512'
 import { getTransaction } from '../../../../../rippled/lib/rippled'
 
-export async function getBatchTxStatus(rippledSocket, batchTransactions) {
+export async function getBatchTxStatus(
+  rippledSocket,
+  batchTransactions,
+  batchHash,
+) {
   const results = await Promise.all(
     batchTransactions.map(async (tx) => {
       try {
         const res = await getTransaction(rippledSocket, tx.hash)
+        // Identical inner transactions of two Batches share one hash, so the
+        // transaction found may have been applied by the other Batch.
+        if (res.meta.ParentBatchID !== batchHash) {
+          return {
+            ...tx,
+            successful: false,
+            status: 'not validated',
+          }
+        }
         if (res.meta.TransactionResult === 'tesSUCCESS') {
           return {
             ...tx,

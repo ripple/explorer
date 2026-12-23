@@ -19,10 +19,14 @@ export interface TransactionSummary {
   }
 }
 
-const getInstructions = (tx: Transaction, meta: TransactionMetadata) => {
+const getInstructions = (
+  tx: Transaction,
+  meta: TransactionMetadata,
+  hash: string,
+) => {
   const type = tx.TransactionType
   const parser = transactionTypes[type]?.parser || defaultParser
-  return parser(tx, meta)
+  return parser(tx, meta, hash)
 }
 
 const summarizeTransaction = (d: any, details = false): TransactionSummary => {
@@ -47,7 +51,7 @@ const summarizeTransaction = (d: any, details = false): TransactionSummary => {
     isHook: !!d.tx.EmitDetails,
     date: d.date,
     details: {
-      instructions: getInstructions(d.tx, d.meta),
+      instructions: getInstructions(d.tx, d.meta, d.hash),
     },
   }
 }

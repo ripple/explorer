@@ -11,12 +11,12 @@ export const TableDetail = ({
   instructions: tx,
 }: TransactionTableDetailProps) => {
   const { t } = useTranslation()
-  const { batchTransactions } = tx
+  const { batchHash, batchTransactions } = tx
   const rippledSocket = useContext(SocketContext)
 
   const { data: updatedBatchTransactions = [] } = useQuery(
-    ['batchTxStatus', batchTransactions],
-    () => getBatchTxStatus(rippledSocket, batchTransactions),
+    ['batchTxStatus', batchHash, batchTransactions],
+    () => getBatchTxStatus(rippledSocket, batchTransactions, batchHash),
     {
       enabled: !!batchTransactions.length && !!rippledSocket,
     },
