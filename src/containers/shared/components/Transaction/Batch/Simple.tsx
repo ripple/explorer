@@ -16,11 +16,11 @@ export const Simple: TransactionSimpleComponent = ({
 }: TransactionSimpleProps) => {
   const { t } = useTranslation()
   const rippledSocket = useContext(SocketContext)
-  const { batchTransactions } = data.instructions
+  const { batchHash, batchTransactions } = data.instructions
 
   const { data: updatedBatchTransactions = [] } = useQuery(
-    ['batchTxStatus', batchTransactions],
-    () => getBatchTxStatus(rippledSocket, batchTransactions),
+    ['batchTxStatus', batchHash, batchTransactions],
+    () => getBatchTxStatus(rippledSocket, batchTransactions, batchHash),
     {
       enabled: !!batchTransactions.length && !!rippledSocket,
     },

@@ -132,4 +132,23 @@ describe('Batch: Simple', () => {
 
     expectSimpleRowText(innerTx1, 'tx-status', 'Failed (tecUNFUNDED_PAYMENT)')
   })
+  it('does not show an inner tx applied by another Batch as validated', async () => {
+    mockedGetTransaction.mockResolvedValue({
+      ...InnerTransactionSuccessful,
+      meta: {
+        ...InnerTransactionSuccessful.meta,
+        ParentBatchID: 'ANOTHER_BATCH',
+      },
+    })
+
+    const { container } = renderComponent(Batch, client)
+
+    await waitFor(() => {
+      expect(container.querySelectorAll('.group')).toHaveLength(3)
+    })
+
+    expect(container).not.toHaveTextContent('Successful')
+    expect(container).toHaveTextContent('Not Validated')
+    expect(container.querySelectorAll('a.hash')).toHaveLength(0)
+  })
 })
