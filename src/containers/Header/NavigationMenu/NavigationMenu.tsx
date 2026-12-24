@@ -1,5 +1,5 @@
 import classnames from 'classnames'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, Link } from 'react-router'
 import Logo from '../../shared/images/XRPLedger.svg'
@@ -50,6 +50,9 @@ export const NavigationMenu = ({
       toggle.current.checked = false
     }
   }
+
+  // close the mobile menu when something else navigates, such as a search
+  useEffect(forceClose, [location.pathname])
 
   const trackOpened = () => {
     track('mobile_menu', {})

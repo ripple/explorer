@@ -1,4 +1,4 @@
-import { render, cleanup } from '@testing-library/react'
+import { render, cleanup, act } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { BrowserRouter as Router } from 'react-router'
 import { QueryClientProvider } from 'react-query'
@@ -42,5 +42,20 @@ describe('Header component', () => {
     expect(container.querySelectorAll('.search').length).toEqual(1)
     expect(container.querySelectorAll('.navbar-brand').length).toEqual(1)
     expect(container.querySelectorAll('.network').length).toEqual(1)
+  })
+
+  it('closes the mobile menu when the location changes', () => {
+    const { container } = renderHeader()
+    const toggle = container.querySelector<HTMLInputElement>(
+      '.navbar-toggle-state',
+    )!
+    toggle.checked = true
+
+    act(() => {
+      window.history.pushState({}, '', '/transactions/abc')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+
+    expect(toggle.checked).toBe(false)
   })
 })
