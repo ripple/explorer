@@ -103,6 +103,49 @@ const truncateLedgers = (ledgers: Record<string, Ledger>, count) =>
       return accumulator
     }, {})
 
+export const computeRunningMetrics = (
+  ledgers: Record<number, Ledger>,
+): RunningMetrics => {
+  const ledgerChain = Object.values(ledgers)
+    .sort((a, b) => a.index - b.index)
+    .slice(-MAX_LEDGERS_SHOWN)
+
+  let time = 0
+  let fees = 0
+  let timeCount = 0
+  let txCount = 0
+  let txWithFeesCount = 0
+  let ledgerCount = 0
+
+  ledgerChain.forEach((d, i) => {
+    const next = ledgerChain[i + 1]
+    if (next && next.seen && d.seen) {
+      time += next.seen - d.seen
+      timeCount += 1
+    }
+
+    if (d.totalFees) {
+      fees += d.totalFees
+      txWithFeesCount += d.txCount ?? 0
+    }
+    if (d.txCount) {
+      txCount += d.txCount
+    }
+    ledgerCount += 1
+  })
+
+  return {
+    txn_ledger: ledgerCount ? (txCount / ledgerCount).toFixed(2) : undefined,
+    txn_sec: time ? ((txCount / time) * 1000).toFixed(2) : undefined,
+    avg_fee: txWithFeesCount
+      ? (fees / txWithFeesCount).toPrecision(4)
+      : undefined,
+    ledger_interval: timeCount
+      ? (time / timeCount / 1000).toFixed(3)
+      : undefined,
+  }
+}
+
 export const StreamsProvider: FC<PropsWithChildren> = ({ children }) => {
   // In custom mode we populate metrics from ledgers loaded into memory
   const useServerMetrics = process.env.VITE_ENVIRONMENT !== 'custom'
@@ -120,7 +163,10 @@ export const StreamsProvider: FC<PropsWithChildren> = ({ children }) => {
   const socket = useContext(SocketContext)
 
   // metrics
-  const [runningMetrics, setRunningMetrics] = useState<RunningMetrics>({})
+  const runningMetrics = useMemo(
+    () => (useServerMetrics ? {} : computeRunningMetrics(ledgers)),
+    [useServerMetrics, ledgers],
+  )
   const [loadFee, setLoadFee] = useState<string>()
   const { data: quorum, refetch: refetchQuorum } = useQuery(
     'quorum',
@@ -133,13 +179,18 @@ export const StreamsProvider: FC<PropsWithChildren> = ({ children }) => {
     { enabled: socket.getState().online },
   )
   const { data: serverRunningMetrics, refetch: refetchServerRunningMetrics } =
-    useQuery<string[]>('runningMetrics', () => fetchMetrics())
+    useQuery<string[]>('runningMetrics', () => fetchMetrics(), {
+      enabled: useServerMetrics,
+    })
 
   function addLedger(index: number | string) {
     Log.trace(`Processing ledger index: ${index}`, 'StreamsProvider.addLedger')
 
-    if (!(index in ledgers)) {
-      setLedgers((previousLedgers) => ({
+    setLedgers((previousLedgers) => {
+      if (index in previousLedgers) {
+        return previousLedgers
+      }
+      return {
         [index]: {
           index: Number(index),
           seen: Date.now(),
@@ -148,48 +199,7 @@ export const StreamsProvider: FC<PropsWithChildren> = ({ children }) => {
           txCount: undefined,
         },
         ...truncateLedgers(previousLedgers, MAX_LEDGERS_SHOWN - 1),
-      }))
-    }
-  }
-
-  function updateMetrics() {
-    const ledgerChain = Object.values(ledgers)
-      .sort((a, b) => a.index - b.index)
-      .slice(-MAX_LEDGERS_SHOWN)
-
-    let time = 0
-    let fees = 0
-    let timeCount = 0
-    let txCount = 0
-    let txWithFeesCount = 0
-    let ledgerCount = 0
-
-    ledgerChain.forEach((d, i) => {
-      const next = ledgerChain[i + 1]
-      if (next && next.seen && d.seen) {
-        time += next.seen - d.seen
-        timeCount += 1
       }
-
-      if (d.totalFees) {
-        fees += d.totalFees
-        txWithFeesCount += d.txCount ?? 0
-      }
-      if (d.txCount) {
-        txCount += d.txCount
-      }
-      ledgerCount += 1
-    })
-
-    setRunningMetrics({
-      txn_ledger: ledgerCount ? (txCount / ledgerCount).toFixed(2) : undefined,
-      txn_sec: time ? ((txCount / time) * 1000).toFixed(2) : undefined,
-      avg_fee: txWithFeesCount
-        ? (fees / txWithFeesCount).toPrecision(4)
-        : undefined,
-      ledger_interval: timeCount
-        ? (time / timeCount / 1000).toFixed(3)
-        : undefined,
     })
   }
 
@@ -231,7 +241,9 @@ export const StreamsProvider: FC<PropsWithChildren> = ({ children }) => {
       return retained
     })
 
-    useServerMetrics ? refetchServerRunningMetrics() : updateMetrics()
+    if (useServerMetrics) {
+      refetchServerRunningMetrics()
+    }
 
     setLoadFee((data.fee_base / XRP_BASE).toString())
 
