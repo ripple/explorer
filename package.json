@@ -54,7 +54,7 @@
     "xrpl-client": "^2.4.0"
   },
   "devDependencies": {
-    "@babel/eslint-parser": "^7.22.6",
+    "@babel/eslint-parser": "^8.1.8",
     "@babel/preset-env": "^7.25.7",
     "@babel/preset-react": "^7.27.1",
     "@testing-library/jest-dom": "^6.7.0",
