@@ -39,7 +39,7 @@
     "react-query": "^3.39.3",
     "react-router": "^7.18.0",
     "react18-json-view": "^0.2.8",
-    "recharts": "^2.15.3",
+    "recharts": "^3.11.3",
     "ripple-address-codec": "^5.0.0",
     "ripple-binary-codec": "^2.9.0",
     "tldts": "^7.4.16",
